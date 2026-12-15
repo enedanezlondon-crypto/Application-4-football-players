@@ -1,6 +1,19 @@
-/* Use the uploaded image in the home-page hero artwork. Vite bundles this asset from src. */
+/* Full-app football stadium background. Add the image at src/A.png. */
+.app {
+  background: linear-gradient(rgba(10, 24, 17, 0.48), rgba(10, 24, 17, 0.48)), url('./A.png') center / cover fixed no-repeat !important;
+}
+
+.main {
+  background: transparent !important;
+}
+
+.sidebar {
+  background: rgba(15, 34, 25, 0.94) !important;
+  backdrop-filter: blur(6px);
+}
+
 .hero-art {
-  background: url('./A.png') center / cover no-repeat !important;
+  background: transparent !important;
 }
 
 .hero-art > * {

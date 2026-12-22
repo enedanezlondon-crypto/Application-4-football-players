@@ -267,15 +267,18 @@ function DemoModal({ drill, onClose, onEnded, queueIndex, queueLength }) {
   const playerHost = useRef(null);
   const playerRef = useRef(null);
   const endedRef = useRef(onEnded);
+  const videoInfo = videoByDrill[drill.id];
+  const searchUrl = "https://www.youtube.com/results?search_query=" + encodeURIComponent(drill.title + " football soccer training drill " + drill.positions?.[0]);
   endedRef.current = onEnded;
   useEffect(() => {
+    if (!videoInfo) { setVideoLoading(false); return undefined; }
     let cancelled = false;
     let player;
     setVideoError(false); setVideoLoading(true);
     const createPlayer = () => {
       if (cancelled || !playerHost.current || !window.YT?.Player) return;
       player = new window.YT.Player(playerHost.current, {
-        videoId: videoByDrill[drill.id].id,
+        videoId: videoInfo.id,
         playerVars: { autoplay: 1, controls: 1, rel: 0, playsinline: 1, modestbranding: 1 },
         events: { onReady: (event) => { playerRef.current = event.target; event.target.unMute(); event.target.setVolume(100); event.target.playVideo(); setVideoLoading(false); }, onError: () => { setVideoLoading(false); setVideoError(true); }, onStateChange: (event) => { if (event.data === window.YT.PlayerState.PLAYING) { event.target.unMute(); event.target.setVolume(100); } if (event.data === window.YT.PlayerState.ENDED) endedRef.current(); } },
       });
@@ -290,13 +293,13 @@ function DemoModal({ drill, onClose, onEnded, queueIndex, queueLength }) {
       }
     }
     return () => { cancelled = true; playerRef.current = null; try { player?.destroy(); } catch {} };
-  }, [drill.id]);
+  }, [drill.id, videoInfo]);
   return <div className="modal-bg demo-bg" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="modal demo-modal" role="dialog" aria-modal="true" aria-labelledby="demo-title">
       <header><small>סרטון הדרכה · {drill.minutes} דקות לתרגיל</small><button onClick={onClose} aria-label="סגירה">×</button></header>
       <h2 id="demo-title">{drill.title}</h2><p className="modal-intro">{drill.text}</p>
-      <div className="real-video"><div ref={playerHost} />{videoLoading && !videoError && <div className="video-overlay">טוען סרטון...</div>}{videoError && <div className="video-overlay video-error"><b>הסרטון לא זמין כרגע</b><a href={"https://www.youtube.com/results?search_query=" + encodeURIComponent(drill.title + " football training drill")} target="_blank" rel="noreferrer">חפש סרטון חלופי ב־YouTube ↗</a></div>}</div>
-      <p className="video-note"><b>{videoByDrill[drill.id].title}</b><br />הסרטון מוגדר להתחיל אוטומטית עם קול. אם הדפדפן חוסם הפעלה אוטומטית עם קול, ייתכן שתידרש הפעלה ידנית לפי הגדרות הדפדפן. {queueLength > 1 ? `(${queueIndex + 1} מתוך ${queueLength})` : ''}</p>
+      {videoInfo ? <div className="real-video"><div ref={playerHost} />{videoLoading && !videoError && <div className="video-overlay">טוען סרטון...</div>}{videoError && <div className="video-overlay video-error"><b>הסרטון לא זמין כרגע</b><a href={searchUrl} target="_blank" rel="noreferrer">חפש סרטון חלופי ב־YouTube ↗</a></div>}</div> : <div className="real-video"><div className="video-overlay video-error"><b>הדגמה מותאמת לתרגיל: {drill.title}</b><a href={searchUrl} target="_blank" rel="noreferrer">פתח סרטוני הדגמה לתרגיל הזה ב־YouTube ↗</a></div></div>}
+      <p className="video-note"><b>{videoInfo?.title || `חיפוש סרטון ממוקד: ${drill.title}`}</b><br />{videoInfo ? 'הסרטון המוכר מוגדר להתחיל אוטומטית עם קול. אם הדפדפן חוסם הפעלה אוטומטית עם קול, ייתכן שתידרש הפעלה ידנית.' : 'הקישור מחפש את שם התרגיל המדויק יחד עם אימון כדורגל והעמדה המתאימה, כדי שלא תקבל שוב הדגמה כללית של תרגיל אחר.'} {queueLength > 1 ? `(${queueIndex + 1} מתוך ${queueLength})` : ''}</p>
       <div className="demo-instructions"><b>דגשים לביצוע</b><ol><li>התחל בקצב נשלט והקפד על טכניקה נכונה.</li><li>{drill.text}</li><li>עצור למנוחה אם אתה מרגיש כאב או סחרחורת.</li></ol></div>
       <button className="primary finish" onClick={onEnded}>{queueIndex + 1 < queueLength ? 'דלג לתרגיל הבא' : 'סיום ההדגמה'} <b>←</b></button>
     </section></div>;

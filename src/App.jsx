@@ -156,7 +156,6 @@ const videoByDrill = {
 function DemoModal({ drill, onClose, onEnded, queueIndex, queueLength }) {
   const [videoError, setVideoError] = useState(false);
   const [videoLoading, setVideoLoading] = useState(true);
-  const [soundOn, setSoundOn] = useState(false);
   const playerHost = useRef(null);
   const playerRef = useRef(null);
   const endedRef = useRef(onEnded);
@@ -164,13 +163,13 @@ function DemoModal({ drill, onClose, onEnded, queueIndex, queueLength }) {
   useEffect(() => {
     let cancelled = false;
     let player;
-    setVideoError(false); setVideoLoading(true); setSoundOn(false);
+    setVideoError(false); setVideoLoading(true);
     const createPlayer = () => {
       if (cancelled || !playerHost.current || !window.YT?.Player) return;
       player = new window.YT.Player(playerHost.current, {
         videoId: videoByDrill[drill.id].id,
-        playerVars: { autoplay: 1, mute: 1, controls: 1, rel: 0, playsinline: 1, modestbranding: 1 },
-        events: { onReady: (event) => { playerRef.current = event.target; event.target.mute(); event.target.playVideo(); setVideoLoading(false); }, onError: () => { setVideoLoading(false); setVideoError(true); }, onStateChange: (event) => { if (event.data === window.YT.PlayerState.ENDED) endedRef.current(); } },
+        playerVars: { autoplay: 1, controls: 1, rel: 0, playsinline: 1, modestbranding: 1 },
+        events: { onReady: (event) => { playerRef.current = event.target; event.target.unMute(); event.target.setVolume(100); event.target.playVideo(); setVideoLoading(false); }, onError: () => { setVideoLoading(false); setVideoError(true); }, onStateChange: (event) => { if (event.data === window.YT.PlayerState.ENDED) endedRef.current(); } },
       });
     };
     if (window.YT?.Player) createPlayer();
@@ -189,8 +188,7 @@ function DemoModal({ drill, onClose, onEnded, queueIndex, queueLength }) {
       <header><small>סרטון הדרכה · {drill.minutes} דקות לתרגיל</small><button onClick={onClose} aria-label="סגירה">×</button></header>
       <h2 id="demo-title">{drill.title}</h2><p className="modal-intro">{drill.text}</p>
       <div className="real-video"><div ref={playerHost} />{videoLoading && !videoError && <div className="video-overlay">טוען סרטון...</div>}{videoError && <div className="video-overlay video-error"><b>הסרטון לא זמין כרגע</b><a href={"https://www.youtube.com/results?search_query=" + encodeURIComponent(drill.title + " football training drill")} target="_blank" rel="noreferrer">חפש סרטון חלופי ב־YouTube ↗</a></div>}</div>
-      {!videoError && <button type="button" className="primary sound-button" onClick={() => { const player = playerRef.current; if (player) { player.unMute(); player.setVolume(100); player.playVideo(); setSoundOn(true); } }}>{soundOn ? '🔊 השמע מופעל' : '🔊 לחץ כאן להפעלת השמע'}</button>}
-      <p className="video-note"><b>{videoByDrill[drill.id].title}</b><br />הסרטון מתחיל ללא קול כדי לאפשר הפעלה אוטומטית. לחץ על הכפתור להפעלת השמע. {queueLength > 1 ? `(${queueIndex + 1} מתוך ${queueLength})` : ''}</p>
+      <p className="video-note"><b>{videoByDrill[drill.id].title}</b><br />הסרטון מוגדר להתחיל אוטומטית עם קול. אם הדפדפן חוסם הפעלה אוטומטית עם קול, ייתכן שתידרש הפעלה ידנית לפי הגדרות הדפדפן. {queueLength > 1 ? `(${queueIndex + 1} מתוך ${queueLength})` : ''}</p>
       <div className="demo-instructions"><b>דגשים לביצוע</b><ol><li>התחל בקצב נשלט והקפד על טכניקה נכונה.</li><li>{drill.text}</li><li>עצור למנוחה אם אתה מרגיש כאב או סחרחורת.</li></ol></div>
       <button className="primary finish" onClick={onEnded}>{queueIndex + 1 < queueLength ? 'דלג לתרגיל הבא' : 'סיום ההדגמה'} <b>←</b></button>
     </section></div>;

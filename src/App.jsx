@@ -132,14 +132,15 @@ function makeProgram(profile) {
   const weeklyDays = Math.min(4, Math.max(2, Number(profile.days) || 3));
   const names = ['אימון עמדה וטכניקה', 'אימון מטרה וכושר', 'אימון מצבי משחק', 'אימון חיזוק ושיפור'];
   const positionExercises = roleDrills[goal];
-  const allGoalExercises = Object.entries(roleDrills).flatMap(([g, list]) => list.map((name) => ({ name, goal: g })));
-  const weeklyPool = [
-    ...positionExercises.map((name) => ({ name, goal })),
-    ...allGoalExercises.filter((item) => item.goal !== goal)
-  ];
+  const weeklyPool = positionExercises.map((name) => ({ name, goal }));
 
   return Array.from({ length: weeklyDays }, (_, dayIndex) => {
-    const chosen = [weeklyPool[(dayIndex * 2) % weeklyPool.length], weeklyPool[(dayIndex * 2 + 1) % weeklyPool.length]];
+    // Every workout stays focused on the selected goal and the chosen position.
+    // Rotate the three role-specific drills to avoid repeating the same pair. 
+    const chosen = [
+      weeklyPool[(dayIndex * 2) % weeklyPool.length],
+      weeklyPool[(dayIndex * 2 + 1) % weeklyPool.length]
+    ];
     const specificDrills = chosen.map((item, drillIndex) => ({
       id: `custom-${profile.position}-${goal}-${level}-${playerCount}-${dayIndex}-${drillIndex}`,
       title: item.name,

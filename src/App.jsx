@@ -167,8 +167,8 @@ function DemoModal({ drill, onClose, onEnded, queueIndex, queueLength }) {
       if (cancelled || !playerHost.current || !window.YT?.Player) return;
       player = new window.YT.Player(playerHost.current, {
         videoId: videoByDrill[drill.id].id,
-        playerVars: { autoplay: 1, rel: 0, playsinline: 1, modestbranding: 1 },
-        events: { onReady: () => setVideoLoading(false), onError: () => { setVideoLoading(false); setVideoError(true); }, onStateChange: (event) => { if (event.data === window.YT.PlayerState.ENDED) endedRef.current(); } },
+        playerVars: { autoplay: 1, mute: 0, controls: 1, rel: 0, playsinline: 1, modestbranding: 1 },
+        events: { onReady: (event) => { event.target.unMute(); event.target.setVolume(100); event.target.playVideo(); setVideoLoading(false); }, onError: () => { setVideoLoading(false); setVideoError(true); }, onStateChange: (event) => { if (event.data === window.YT.PlayerState.ENDED) endedRef.current(); } },
       });
     };
     if (window.YT?.Player) createPlayer();
@@ -187,7 +187,7 @@ function DemoModal({ drill, onClose, onEnded, queueIndex, queueLength }) {
       <header><small>סרטון הדרכה · {drill.minutes} דקות לתרגיל</small><button onClick={onClose} aria-label="סגירה">×</button></header>
       <h2 id="demo-title">{drill.title}</h2><p className="modal-intro">{drill.text}</p>
       <div className="real-video"><div ref={playerHost} />{videoLoading && !videoError && <div className="video-overlay">טוען סרטון...</div>}{videoError && <div className="video-overlay video-error"><b>הסרטון לא זמין כרגע</b><a href={"https://www.youtube.com/results?search_query=" + encodeURIComponent(drill.title + " football training drill")} target="_blank" rel="noreferrer">חפש סרטון חלופי ב־YouTube ↗</a></div>}</div>
-      <p className="video-note"><b>{videoByDrill[drill.id].title}</b><br />בסיום הסרטון נעבור אוטומטית לתרגיל הבא. {queueLength > 1 ? `(${queueIndex + 1} מתוך ${queueLength})` : ''}</p>
+      <p className="video-note"><b>{videoByDrill[drill.id].title}</b><br />הסאונד מופעל והווליום מוגדר למקסימום. אם אין שמע, לחץ על סמל הרמקול בנגן ובדוק שעוצמת הקול במחשב פתוחה. בסיום הסרטון נעבור אוטומטית לתרגיל הבא. {queueLength > 1 ? `(${queueIndex + 1} מתוך ${queueLength})` : ''}</p>
       <div className="demo-instructions"><b>דגשים לביצוע</b><ol><li>התחל בקצב נשלט והקפד על טכניקה נכונה.</li><li>{drill.text}</li><li>עצור למנוחה אם אתה מרגיש כאב או סחרחורת.</li></ol></div>
       <button className="primary finish" onClick={onEnded}>{queueIndex + 1 < queueLength ? 'דלג לתרגיל הבא' : 'סיום ההדגמה'} <b>←</b></button>
     </section></div>;

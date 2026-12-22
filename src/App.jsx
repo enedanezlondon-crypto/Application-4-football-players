@@ -169,7 +169,7 @@ function DemoModal({ drill, onClose, onEnded, queueIndex, queueLength }) {
       player = new window.YT.Player(playerHost.current, {
         videoId: videoByDrill[drill.id].id,
         playerVars: { autoplay: 1, controls: 1, rel: 0, playsinline: 1, modestbranding: 1 },
-        events: { onReady: (event) => { playerRef.current = event.target; event.target.unMute(); event.target.setVolume(100); event.target.playVideo(); setVideoLoading(false); }, onError: () => { setVideoLoading(false); setVideoError(true); }, onStateChange: (event) => { if (event.data === window.YT.PlayerState.ENDED) endedRef.current(); } },
+        events: { onReady: (event) => { playerRef.current = event.target; event.target.unMute(); event.target.setVolume(100); event.target.playVideo(); setVideoLoading(false); }, onError: () => { setVideoLoading(false); setVideoError(true); }, onStateChange: (event) => { if (event.data === window.YT.PlayerState.PLAYING) { event.target.unMute(); event.target.setVolume(100); } if (event.data === window.YT.PlayerState.ENDED) endedRef.current(); } },
       });
     };
     if (window.YT?.Player) createPlayer();

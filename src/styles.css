@@ -23,3 +23,5 @@ html,body,#root{width:100%;max-width:100%;overflow-x:clip} :root{font-family:'He
 
 /* Keep the exercise demo above the workout dialog */
 .demo-bg{z-index:18}
+
+.real-video{width:100%;aspect-ratio:16/9;overflow:hidden;background:#101713;border-radius:4px}.real-video>div,.real-video iframe{display:block;width:100%;height:100%;border:0}.video-note{margin:8px 0;color:#718077;font-size:9px;text-align:center}

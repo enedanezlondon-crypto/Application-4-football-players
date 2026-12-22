@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const positions = ['שוער', 'בלם', 'מגן ימני', 'מגן שמאלי', 'קשר אחורי', 'קשר מרכזי', 'קשר התקפי', 'כנף ימני', 'כנף שמאלי', 'חלוץ'];
 const goals = ['טכניקה', 'מהירות', 'סיבולת', 'כוח'];
@@ -69,6 +69,8 @@ function App() {
   const [page, setPage] = useState('home');
   const [session, setSession] = useState(null);
   const [demoDrill, setDemoDrill] = useState(null);
+  const [demoQueue, setDemoQueue] = useState([]);
+  const [demoIndex, setDemoIndex] = useState(0);
   const [checked, setChecked] = useState([]);
   const [filter, setFilter] = useState('הכול');
   const [search, setSearch] = useState('');
@@ -87,6 +89,8 @@ function App() {
 
   function updateProfile(key, value) { setProfile((current) => ({ ...current, [key]: value })); }
   function startSession(item) { setSession(item); setChecked([]); }
+  function openDemo(drill, queue = [drill]) { setDemoQueue(queue); setDemoIndex(Math.max(0, queue.findIndex((item) => item.id === drill.id))); setDemoDrill(drill); }
+  function advanceDemo() { const nextIndex = demoIndex + 1; if (nextIndex < demoQueue.length) { setDemoIndex(nextIndex); setDemoDrill(demoQueue[nextIndex]); } else { setDemoDrill(null); setDemoQueue([]); } }
   function completeSession() {
     if (doneToday.has(session.id)) return;
     setLog((current) => [...current, { id: `${session.id}-${Date.now()}`, sessionId: session.id, name: session.name, date: todayKey(), minutes: session.minutes }]);
@@ -122,33 +126,59 @@ function App() {
         </div>
       </section>}
       {page === 'plan' && <section className="content"><div className="heading"><div><p className="eyebrow">התוכנית שלך</p><h1>תוכנית האימונים<br /><span>של {profile.position}.</span></h1><p className="intro">{program.length} אימונים בשבוע · מיקוד {profile.goal} · רמה {profile.level}</p></div></div><div className="program-grid">{program.map((item, index) => <article className="program-card" key={item.id}><div><small>אימון 0{index + 1}</small><small>{doneToday.has(item.id) ? 'הושלם ✓' : `${item.minutes} דקות`}</small></div><h2>{item.name}</h2>{item.drills.map((drill) => <p key={drill.id}><i />{drill.title}<small>{drill.minutes} דק׳</small></p>)}<button className="outline" onClick={() => startSession(item)}>{doneToday.has(item.id) ? 'לצפייה באימון' : 'התחל אימון'} ←</button></article>)}</div><p className="disclaimer">התוכנית היא הצעה כללית. יש להתאים את העומס לגיל, לניסיון ולמצב הגופני שלך.</p></section>}
-      {page === 'library' && <section className="content"><div className="heading"><div><p className="eyebrow">ארגז הכלים שלך</p><h1>ספריית<br /><span>התרגילים.</span></h1><p className="intro">תרגילים לכל עמדה, רמה ומטרת משחק.</p></div><div className="today-date"><small>תרגילים</small><strong>{filtered.length}</strong><small>בספרייה</small></div></div><label className="search"><span>⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="חיפוש תרגיל או מיומנות" aria-label="חיפוש תרגילים" /></label><div className="filters">{categories.map((item) => <button key={item} className={filter === item ? 'selected' : ''} onClick={() => setFilter(item)}>{item}</button>)}</div>{filtered.length ? <div className="drill-grid">{filtered.map((drill, index) => <article className="drill-card" key={drill.id}><div className={`drill-art art-${index % 4}`}><small>0{index + 1}</small><b>{drill.type}</b><span /></div><div className="drill-body"><small>{drill.type} <i /> {drill.minutes} דק׳</small><h2>{drill.title}</h2><p>{drill.text}</p><div><span>{drill.level}</span><span>{drill.goals.includes(profile.goal) ? 'מתאים למטרה שלך' : drill.goals[0]}</span></div><button className="video-link library-video" type="button" onClick={() => setDemoDrill(drill)}><span aria-hidden="true">▶</span> צפה בהדגמה</button></div></article>)}</div> : <div className="empty"><b>לא מצאנו תרגיל כזה</b><p>נסה מילה אחרת או קטגוריה שונה.</p></div>}</section>}
+      {page === 'library' && <section className="content"><div className="heading"><div><p className="eyebrow">ארגז הכלים שלך</p><h1>ספריית<br /><span>התרגילים.</span></h1><p className="intro">תרגילים לכל עמדה, רמה ומטרת משחק.</p></div><div className="today-date"><small>תרגילים</small><strong>{filtered.length}</strong><small>בספרייה</small></div></div><label className="search"><span>⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="חיפוש תרגיל או מיומנות" aria-label="חיפוש תרגילים" /></label><div className="filters">{categories.map((item) => <button key={item} className={filter === item ? 'selected' : ''} onClick={() => setFilter(item)}>{item}</button>)}</div>{filtered.length ? <div className="drill-grid">{filtered.map((drill, index) => <article className="drill-card" key={drill.id}><div className={`drill-art art-${index % 4}`}><small>0{index + 1}</small><b>{drill.type}</b><span /></div><div className="drill-body"><small>{drill.type} <i /> {drill.minutes} דק׳</small><h2>{drill.title}</h2><p>{drill.text}</p><div><span>{drill.level}</span><span>{drill.goals.includes(profile.goal) ? 'מתאים למטרה שלך' : drill.goals[0]}</span></div><button className="video-link library-video" type="button" onClick={() => openDemo(drill)}><span aria-hidden="true">▶</span> צפה בהדגמה</button></div></article>)}</div> : <div className="empty"><b>לא מצאנו תרגיל כזה</b><p>נסה מילה אחרת או קטגוריה שונה.</p></div>}</section>}
       {page === 'progress' && <section className="content"><div className="heading"><div><p className="eyebrow">הנתונים שלך</p><h1>רואים את<br /><span>העבודה.</span></h1><p className="intro">כל אימון שהשלמת מקרב אותך ליעד הבא.</p></div><div className="today-date"><small>אימונים השבוע</small><strong>{weeklyCount}</strong><small>היעד: {profile.days}</small></div></div><div className="metrics"><article><small>אימונים ב־7 ימים</small><b>{weeklyCount}</b><small>יעד אישי: {profile.days}</small></article><article><small>דקות אימון</small><b>{log.reduce((sum, item) => sum + item.minutes, 0)}</b><small>זמן מצטבר</small></article><article><small>אימונים שהושלמו</small><b>{log.length}</b><small>מאז תחילת המעקב</small></article></div><section className="block chart-block"><div className="section-head"><div><small>עקביות מנצחת</small><h2>שבעת הימים האחרונים</h2></div></div><div className="large-chart">{week.map((day) => <div className={`large-day ${day.today ? 'is-today' : ''}`} key={day.key}><small>{day.count || ''}</small><div><span style={{ height: `${day.count ? Math.min(90, 25 + day.count * 25) : 3}%` }} /></div><small>{day.short} {day.day}</small></div>)}</div></section><section className="block"><div className="section-head"><div><small>יומן עבודה</small><h2>האימונים האחרונים</h2></div>{log.length > 0 && <button className="reset" onClick={() => setLog([])}>איפוס היסטוריה</button>}</div>{log.length ? [...log].reverse().slice(0, 8).map((item) => <div className="history-row" key={item.id}><b>✓</b><strong>{item.name}</strong><span>{item.minutes} דקות</span><small>{new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'short' }).format(new Date(`${item.date}T12:00:00`))}</small></div>) : <div className="empty"><b>האימון הראשון עוד לפניך</b><p>השלם אימון מהתוכנית והמעקב יתחיל להתמלא.</p></div>}</section></section>}
     </main>
-    {demoDrill && <DemoModal drill={demoDrill} onClose={() => setDemoDrill(null)} />}
-    {session && <SessionModal session={session} checked={checked} setChecked={setChecked} done={doneToday.has(session.id)} onClose={() => setSession(null)} onComplete={completeSession} onDemo={setDemoDrill} />}
+    {demoDrill && <DemoModal drill={demoDrill} onEnded={advanceDemo} onClose={() => { setDemoDrill(null); setDemoQueue([]); }} queueIndex={demoIndex} queueLength={demoQueue.length} />}
+    {session && <SessionModal session={session} checked={checked} setChecked={setChecked} done={doneToday.has(session.id)} onClose={() => setSession(null)} onComplete={completeSession} onDemo={(drill) => openDemo(drill, session.drills)} />}
     {toast && <div className="toast" role="status">✓ {toast}</div>}
   </div>;
 }
 
-function DemoModal({ drill, onClose }) {
+const videoByDrill = {
+  warm: 'FlFyz_8sI8M', 'first-touch': 'vfEHni8GE2k', dribble: '2QDqXO8g8Qs',
+  passing: 'SvNqUEnbbKM', sprint: '3ew2m3m5f0M', reaction: 'QyCWe-SIW6M',
+  intervals: '3ew2m3m5f0M', shuttle: 'cRowvUOWNVg', strength: 'CIjf9IAK9hs',
+  keeper: 'CIjf9IAK9hs', 'keeper-feet': 'SvNqUEnbbKM', finish: 'ZPZ0B1xK4tQ',
+  cross: 'CIjf9IAK9hs', aerial: 'CIjf9IAK9hs', recovery: '1krrbatFSqQ',
+};
+
+function DemoModal({ drill, onClose, onEnded, queueIndex, queueLength }) {
+  const playerHost = useRef(null);
+  const endedRef = useRef(onEnded);
+  endedRef.current = onEnded;
+  useEffect(() => {
+    let cancelled = false;
+    let player;
+    const createPlayer = () => {
+      if (cancelled || !playerHost.current || !window.YT?.Player) return;
+      player = new window.YT.Player(playerHost.current, {
+        videoId: videoByDrill[drill.id] || 'CIjf9IAK9hs',
+        playerVars: { autoplay: 1, rel: 0, playsinline: 1, modestbranding: 1 },
+        events: { onStateChange: (event) => { if (event.data === window.YT.PlayerState.ENDED) endedRef.current(); } },
+      });
+    };
+    if (window.YT?.Player) createPlayer();
+    else {
+      const previousReady = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => { previousReady?.(); createPlayer(); };
+      if (!document.querySelector('script[data-youtube-iframe-api]')) {
+        const script = document.createElement('script'); script.src = 'https://www.youtube.com/iframe_api';
+        script.dataset.youtubeIframeApi = 'true'; document.head.appendChild(script);
+      }
+    }
+    return () => { cancelled = true; try { player?.destroy(); } catch {} };
+  }, [drill.id]);
   return <div className="modal-bg demo-bg" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="modal demo-modal" role="dialog" aria-modal="true" aria-labelledby="demo-title">
-      <header><small>הדגמת תרגיל · {drill.minutes} דקות</small><button onClick={onClose} aria-label="סגירה">×</button></header>
-      <h2 id="demo-title">{drill.title}</h2>
-      <p className="modal-intro">{drill.text}</p>
-      <div className="demo-visual" aria-label="המחשה של תרגיל על מגרש כדורגל">
-        <div className="demo-half" /><div className="demo-circle" /><div className="demo-goal demo-goal-left" /><div className="demo-goal demo-goal-right" />
-        <span className="demo-cone cone-one" /><span className="demo-cone cone-two" /><span className="demo-cone cone-three" />
-        <span className="demo-player player-one">●</span><span className="demo-player player-two">●</span><span className="demo-ball">●</span>
-        <span className="demo-path" />
-      </div>
-      <div className="demo-instructions"><b>איך לבצע נכון?</b><ol><li>התחל בעמידת מוצא יציבה והכן את הכדור.</li><li>{drill.text}</li><li>בצע בקצב נשלט, שמור על טכניקה וחזור לפי הצורך.</li></ol></div>
-      <button className="primary finish" onClick={onClose}>חזרה לאימון <b>←</b></button>
-    </section>
-  </div>;
+      <header><small>סרטון הדרכה · {drill.minutes} דקות לתרגיל</small><button onClick={onClose} aria-label="סגירה">×</button></header>
+      <h2 id="demo-title">{drill.title}</h2><p className="modal-intro">{drill.text}</p>
+      <div className="real-video"><div ref={playerHost} /></div>
+      <p className="video-note">בסיום הסרטון נעבור אוטומטית לתרגיל הבא. {queueLength > 1 ? `(${queueIndex + 1} מתוך ${queueLength})` : ''}</p>
+      <div className="demo-instructions"><b>דגשים לביצוע</b><ol><li>התחל בקצב נשלט והקפד על טכניקה נכונה.</li><li>{drill.text}</li><li>עצור למנוחה אם אתה מרגיש כאב או סחרחורת.</li></ol></div>
+      <button className="primary finish" onClick={onEnded}>{queueIndex + 1 < queueLength ? 'דלג לתרגיל הבא' : 'סיום ההדגמה'} <b>←</b></button>
+    </section></div>;
 }
-
 function SessionModal({ session, checked, setChecked, done, onClose, onComplete, onDemo }) {
   return <div className="modal-bg" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">

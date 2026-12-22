@@ -41,16 +41,47 @@ function todayKey() {
 
 
 function makeProgram(profile) {
-  const matching = drills.filter((drill) => drill.positions.includes(profile.position) && drill.goals.includes(profile.goal) && rank[drill.level] <= rank[profile.level]);
-  const fallback = drills.filter((drill) => drill.positions.includes(profile.position) && !matching.includes(drill));
-  const main = [...matching, ...fallback].filter((drill) => !['הכנה', 'התאוששות'].includes(drill.type));
   const warm = drills.find((drill) => drill.id === 'warm');
   const recovery = drills.find((drill) => drill.id === 'recovery');
   const names = ['טכניקה ותנועה', 'כושר ואתלטיות', 'אימון עמדה', 'חידוד והתאוששות'];
+  const profileKey = [profile.position, profile.level, profile.goal, profile.days].join('-');
+
+  // Start with drills that suit the selected position. Rank goal relevance and
+  // difficulty so changing any profile setting changes the generated plan.
+  const candidates = drills
+    .filter((drill) => !['הכנה', 'התאוששות'].includes(drill.type) && drill.positions.includes(profile.position))
+    .map((drill) => ({
+      drill,
+      score:
+        (drill.goals.includes(profile.goal) ? 100 : 0) +
+        (rank[drill.level] === rank[profile.level] ? 35 : 0) +
+        (rank[drill.level] < rank[profile.level] ? 15 : 0) -
+        (rank[drill.level] > rank[profile.level] ? 60 : 0),
+    }))
+    .filter((item) => rank[item.drill.level] <= rank[profile.level] || profile.level === 'מתחיל')
+    .sort((a, b) => b.score - a.score)
+    .map((item) => item.drill);
+
+  // If a role has too few drills at the chosen level, keep the role-specific
+  // exercises and let the level influence their order rather than returning
+  // the same generic workout for every profile.
+  const pool = candidates.length >= 2
+    ? candidates
+    : drills.filter((drill) => !['הכנה', 'התאוששות'].includes(drill.type) && drill.positions.includes(profile.position));
+
   return Array.from({ length: profile.days }, (_, index) => {
-    const selected = [warm, main[(index * 2) % main.length], main[(index * 2 + 1) % main.length], recovery];
+    const firstIndex = (index * 2) % pool.length;
+    let first = pool[firstIndex];
+    let second = pool[(firstIndex + 1) % pool.length];
+    if (second?.id === first?.id && pool.length > 1) second = pool[(firstIndex + 2) % pool.length];
+    const selected = [warm, first, second, recovery].filter(Boolean);
     const unique = selected.filter((drill, itemIndex) => selected.findIndex((item) => item.id === drill.id) === itemIndex);
-    return { id: `session-${index + 1}`, name: names[index], drills: unique, minutes: unique.reduce((sum, drill) => sum + drill.minutes, 0) };
+    return {
+      id: `session-${profileKey}-${index + 1}`,
+      name: names[index] || `אימון ${index + 1}`,
+      drills: unique,
+      minutes: unique.reduce((sum, drill) => sum + drill.minutes, 0),
+    };
   });
 }
 

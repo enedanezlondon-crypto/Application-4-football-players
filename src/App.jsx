@@ -136,26 +136,39 @@ function App() {
 }
 
 const videoByDrill = {
-  warm: 'FlFyz_8sI8M', 'first-touch': 'vfEHni8GE2k', dribble: '2QDqXO8g8Qs',
-  passing: 'SvNqUEnbbKM', sprint: '3ew2m3m5f0M', reaction: 'QyCWe-SIW6M',
-  intervals: '3ew2m3m5f0M', shuttle: 'cRowvUOWNVg', strength: 'CIjf9IAK9hs',
-  keeper: 'CIjf9IAK9hs', 'keeper-feet': 'SvNqUEnbbKM', finish: 'ZPZ0B1xK4tQ',
-  cross: 'CIjf9IAK9hs', aerial: 'CIjf9IAK9hs', recovery: '1krrbatFSqQ',
+  warm: { id: 'OL2_OrmhjW0', title: 'Dynamic Warm Up with Ball – 5 variations' },
+  'first-touch': { id: 'TpksWMf9zOw', title: '3 Drills To Improve First Touch' },
+  dribble: { id: '2QDqXO8g8Qs', title: 'Dribbling and close ball control' },
+  passing: { id: 'nr6Z0cDNJqg', title: '2-touch Passing – receive and pass' },
+  sprint: { id: '2Dt2DbjAKbo', title: 'Acceleration Training for Footballers' },
+  reaction: { id: '0gBRxzG0zY8', title: 'Reactionary Agility for Football' },
+  intervals: { id: '2Dt2DbjAKbo', title: 'Acceleration and shuttle conditioning' },
+  shuttle: { id: '2Dt2DbjAKbo', title: 'Forward/backward shuttle runs' },
+  strength: { id: 'CO-Mvpl0QUY', title: 'Bodyweight Workout for Footballers' },
+  keeper: { id: 'y5DPfp1-oGc', title: 'Goalkeeper Footwork Drills' },
+  'keeper-feet': { id: 'y5DPfp1-oGc', title: 'Goalkeeper Footwork and movement' },
+  finish: { id: 'z_9yNkyLUek', title: 'Soccer Finishing Drills – Finishing Challenge' },
+  cross: { id: 'mh-ZyNNZN0c', title: 'Improve Your Crossing Technique' },
+  aerial: { id: 'qQTs1Qc_b5o', title: 'Training Exercise to Improve Heading Technique' },
+  recovery: { id: '60Zr3pn69iM', title: 'Post Soccer Training Cool Down' },
 };
 
 function DemoModal({ drill, onClose, onEnded, queueIndex, queueLength }) {
+  const [videoError, setVideoError] = useState(false);
+  const [videoLoading, setVideoLoading] = useState(true);
   const playerHost = useRef(null);
   const endedRef = useRef(onEnded);
   endedRef.current = onEnded;
   useEffect(() => {
     let cancelled = false;
     let player;
+    setVideoError(false); setVideoLoading(true);
     const createPlayer = () => {
       if (cancelled || !playerHost.current || !window.YT?.Player) return;
       player = new window.YT.Player(playerHost.current, {
-        videoId: videoByDrill[drill.id] || 'CIjf9IAK9hs',
+        videoId: videoByDrill[drill.id].id,
         playerVars: { autoplay: 1, rel: 0, playsinline: 1, modestbranding: 1 },
-        events: { onStateChange: (event) => { if (event.data === window.YT.PlayerState.ENDED) endedRef.current(); } },
+        events: { onReady: () => setVideoLoading(false), onError: () => { setVideoLoading(false); setVideoError(true); }, onStateChange: (event) => { if (event.data === window.YT.PlayerState.ENDED) endedRef.current(); } },
       });
     };
     if (window.YT?.Player) createPlayer();
@@ -173,8 +186,8 @@ function DemoModal({ drill, onClose, onEnded, queueIndex, queueLength }) {
     <section className="modal demo-modal" role="dialog" aria-modal="true" aria-labelledby="demo-title">
       <header><small>סרטון הדרכה · {drill.minutes} דקות לתרגיל</small><button onClick={onClose} aria-label="סגירה">×</button></header>
       <h2 id="demo-title">{drill.title}</h2><p className="modal-intro">{drill.text}</p>
-      <div className="real-video"><div ref={playerHost} /></div>
-      <p className="video-note">בסיום הסרטון נעבור אוטומטית לתרגיל הבא. {queueLength > 1 ? `(${queueIndex + 1} מתוך ${queueLength})` : ''}</p>
+      <div className="real-video"><div ref={playerHost} />{videoLoading && !videoError && <div className="video-overlay">טוען סרטון...</div>}{videoError && <div className="video-overlay video-error"><b>הסרטון לא זמין כרגע</b><a href={"https://www.youtube.com/results?search_query=" + encodeURIComponent(drill.title + " football training drill")} target="_blank" rel="noreferrer">חפש סרטון חלופי ב־YouTube ↗</a></div>}</div>
+      <p className="video-note"><b>{videoByDrill[drill.id].title}</b><br />בסיום הסרטון נעבור אוטומטית לתרגיל הבא. {queueLength > 1 ? `(${queueIndex + 1} מתוך ${queueLength})` : ''}</p>
       <div className="demo-instructions"><b>דגשים לביצוע</b><ol><li>התחל בקצב נשלט והקפד על טכניקה נכונה.</li><li>{drill.text}</li><li>עצור למנוחה אם אתה מרגיש כאב או סחרחורת.</li></ol></div>
       <button className="primary finish" onClick={onEnded}>{queueIndex + 1 < queueLength ? 'דלג לתרגיל הבא' : 'סיום ההדגמה'} <b>←</b></button>
     </section></div>;

@@ -20,3 +20,6 @@ html,body,#root{width:100%;max-width:100%;overflow-x:clip} :root{font-family:'He
 .demo-instructions{margin-top:15px;padding:13px 15px;background:#eef2e9;color:#33483a;font-size:10px;line-height:1.8}
 .demo-instructions ol{margin:7px 0 0;padding-right:18px}
 @media(max-width:500px){.demo-visual{height:170px}.demo-modal{padding:15px}}
+
+/* Keep the exercise demo above the workout dialog */
+.demo-bg{z-index:18}
